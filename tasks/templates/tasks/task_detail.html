@@ -1,0 +1,236 @@
+{% extends 'tasks/base.html' %}
+{% load static %}
+
+{% block title %}{{ task.title }} - CollabFlow{% endblock %}
+{% block page_title %}Task Details{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+    <a href="{% url 'project_detail' pk=task.project.pk %}" style="font-size: 0.9rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-arrow-left"></i> Back to Project ({{ task.project.title }})
+    </a>
+</div>
+
+<div class="detail-grid">
+    <!-- Left Column: Details & Comments thread -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        <!-- Task Header Card -->
+        <div class="glass-card">
+            <div class="detail-header" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <span class="badge badge-{{ task.priority|lower }}">{{ task.get_priority_display }} Priority</span>
+                        <span class="badge badge-{{ task.status|lower|slugify }}">{{ task.get_status_display }}</span>
+                    </div>
+                    <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.6rem; background: var(--text-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        {{ task.title }}
+                    </h2>
+                </div>
+                
+                {% if user.is_admin or task.created_by == user or task.project.created_by == user %}
+                    <div style="display: flex; gap: 10px;">
+                        <a href="{% url 'task_update' pk=task.pk %}" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                        </a>
+                        {% if user.is_admin or task.project.created_by == user %}
+                            <a href="{% url 'task_delete' pk=task.pk %}" class="btn btn-danger btn-sm">
+                                <i class="fa-solid fa-trash-can"></i> Delete
+                            </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div style="margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <h4 style="color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 8px;">Scope Description</h4>
+                <div style="color: rgba(255,255,255,0.9); line-height: 1.6;">
+                    {% if task.description %}
+                        <p style="white-space: pre-line;">{{ task.description }}</p>
+                    {% else %}
+                        <p style="font-style: italic; color: var(--text-muted);">No description provided for this task.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if task.attachment %}
+            <div style="margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <h4 style="color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 8px;">Attached Deliverable (Review File)</h4>
+                <div style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; background-color: rgba(99, 102, 241, 0.08); border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
+                    <i class="fa-solid fa-file-arrow-down" style="font-size: 1.2rem; color: var(--accent-primary);"></i>
+                    <div style="display: flex; flex-direction: column;">
+                        <a href="{{ task.attachment.url }}" target="_blank" style="color: var(--accent-primary); font-size: 0.9rem; font-weight: 600; text-decoration: underline;">
+                            Download Deliverable File
+                        </a>
+                        <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Size: {{ task.attachment.size|filesizeformat }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Comments Section -->
+        <div class="glass-card">
+            <h3 class="dashboard-section-title" style="margin-bottom: 24px;">
+                <span><i class="fa-solid fa-comments" style="margin-right: 8px; color: var(--accent-primary);"></i> Comments ({{ comments.count }})</span>
+            </h3>
+
+            <!-- Existing Comments Feed -->
+            <div style="margin-bottom: 30px;">
+                {% if comments %}
+                    {% for comment in comments %}
+                        <div class="comment-card">
+                            <div class="comment-header">
+                                <div class="comment-author-info">
+                                    {% if comment.author.profile_picture %}
+                                        <img src="{{ comment.author.profile_picture.url }}" alt="Profile" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;">
+                                    {% else %}
+                                        <div style="width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background-color: rgba(99, 102, 241, 0.2); color: var(--accent-primary); font-weight: bold; font-size: 0.7rem;">
+                                            {{ comment.author.username|slice:":1"|upper }}
+                                        </div>
+                                    {% endif %}
+                                    <span class="comment-author">{{ comment.author.username }}</span>
+                                    <span class="badge 
+                                        {% if comment.author.is_admin %}badge-admin
+                                        {% elif comment.author.is_manager %}badge-manager
+                                        {% else %}badge-member{% endif %}" style="font-size:0.55rem; padding: 1px 4px;">
+                                        {{ comment.author.get_role_display }}
+                                    </span>
+                                </div>
+                                
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <span class="comment-time">{{ comment.created_at|date:"M j, Y H:i A" }}</span>
+                                    {% if user.is_admin or comment.author == user or task.project.created_by == user %}
+                                        <div style="display: flex; gap: 6px; padding: 4px 8px; background: rgba(239, 68, 68, 0.1); border-radius: 4px;">
+                                            <a href="{% url 'comment_delete' pk=comment.pk %}" style="color: #ef4444; font-weight: 600; font-size: 0.85rem; text-decoration: none;" title="Delete this comment">
+                                                <i class="fa-solid fa-trash-can" style="margin-right: 4px;"></i>Delete
+                                            </a>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="comment-content">
+                                <p style="white-space: pre-line;">{{ comment.content }}</p>
+                                {% if comment.attachment %}
+                                <div style="margin-top: 12px; padding: 10px; background-color: rgba(99, 102, 241, 0.1); border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <i class="fa-solid fa-paperclip" style="color: var(--accent-primary);"></i>
+                                        <a href="{{ comment.attachment.url }}" target="_blank" style="color: var(--accent-primary); font-size: 0.85rem; font-weight: 500; text-decoration: underline;">
+                                            {{ comment.attachment.name|truncatechars:30 }}
+                                        </a>
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">({{ comment.attachment.size|filesizeformat }})</span>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div style="text-align: center; color: var(--text-muted); padding: 20px 0; font-size: 0.9rem;">
+                        <p>No comments yet. Start the conversation below!</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Add Comment Form -->
+            <div style="border-top: 1px solid var(--border-color); padding-top: 20px; position: relative; z-index: 9999; isolation: isolate;">
+                <form method="post" action="{% url 'comment_create' task_pk=task.pk %}" enctype="multipart/form-data" style="position: relative; z-index: 9999; isolation: isolate;">
+                    {% csrf_token %}
+                    <div class="form-group" style="margin-bottom: 12px; position: relative; z-index: 9999;">
+                        <label for="id_content">Add Comment</label>
+                        <textarea name="content" id="id_content" rows="4" placeholder="Write a comment..." style="width: 100%; pointer-events: auto !important; position: relative; z-index: 9999; cursor: text !important; display: block; min-height: 110px; user-select: text;" class="form-control"></textarea>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 16px; position: relative; z-index: 9999;">
+                        <label for="id_attachment">Attach File (Optional)</label>
+                        <input type="file" name="attachment" id="id_attachment" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif,.zip,.rar,.tar.gz,.py,.ipynb,.json" style="width:100%; padding: 8px; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); background: rgba(255,255,255,0.02); color: var(--text-main); pointer-events: auto !important; position: relative; z-index: 9999; display: block;">
+                        <p data-file-feedback style="font-size: 0.75rem; color: var(--text-muted); margin-top: 6px;">No file selected</p>
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Supported formats: PDF, DOC, DOCX, TXT, ZIP, RAR, TAR.GZ, PY, IPYNB, JSON, JPG, JPEG, PNG, GIF</p>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; position: relative; z-index: 9999;">
+                        <button type="submit" class="btn btn-primary btn-sm" style="pointer-events: auto !important; position: relative; z-index: 9999;">
+                            <i class="fa-solid fa-paper-plane"></i> Post Comment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Status Transition Card & Task Details -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        <!-- Status Transition Widget -->
+        {% if user.is_admin or task.assigned_to == user or task.project.created_by == user %}
+            <div class="glass-card">
+                <h3 class="dashboard-section-title">Update Status</h3>
+                
+                <form method="post" action="{% url 'task_status_update' pk=task.pk %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <select name="status" id="task-status-select">
+                            {% for key, val in task.STATUS_CHOICES %}
+                                <option value="{{ key }}" {% if task.status == key %}selected{% endif %}>{{ val }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 16px; padding: 14px; border: 1px dashed var(--border-color); border-radius: var(--border-radius-sm); background: rgba(99, 102, 241, 0.06);">
+                        <label for="id_status_attachment" style="display: block; margin-bottom: 8px; font-weight: 700; color: var(--accent-primary);">
+                            <i class="fa-solid fa-paperclip" style="margin-right: 6px;"></i> Attach review file
+                        </label>
+                        <input type="file" name="attachment" id="id_status_attachment" class="form-control" style="width:100%; padding: 8px; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); background: rgba(255,255,255,0.02); color: var(--text-main);">
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 6px;">Required when changing the status to Under Review</p>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                        <i class="fa-solid fa-floppy-disk"></i> Update Status
+                    </button>
+                </form>
+            </div>
+        {% endif %}
+
+        <!-- Task Metadata Cards -->
+        <div class="glass-card">
+            <h3 class="dashboard-section-title">Task Parameters</h3>
+            <ul class="detail-meta-list">
+                <li class="detail-meta-item">
+                    <span class="detail-meta-label">Project:</span>
+                    <span class="detail-meta-value">
+                        <a href="{% url 'project_detail' pk=task.project.pk %}" style="color: var(--accent-primary);">
+                            {{ task.project.title }}
+                        </a>
+                    </span>
+                </li>
+                <li class="detail-meta-item">
+                    <span class="detail-meta-label">Assignee:</span>
+                    <span class="detail-meta-value">
+                        {% if task.assigned_to %}
+                            {{ task.assigned_to.username }}
+                        {% else %}
+                            <span style="font-style: italic; color: var(--text-muted);">Unassigned</span>
+                        {% endif %}
+                    </span>
+                </li>
+                <li class="detail-meta-item">
+                    <span class="detail-meta-label">Due Date:</span>
+                    <span class="detail-meta-value">
+                        {% if task.due_date %}
+                            {{ task.due_date|date:"M j, Y" }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </span>
+                </li>
+                <li class="detail-meta-item">
+                    <span class="detail-meta-label">Created By:</span>
+                    <span class="detail-meta-value">{{ task.created_by.username }}</span>
+                </li>
+                <li class="detail-meta-item">
+                    <span class="detail-meta-label">Created At:</span>
+                    <span class="detail-meta-value">{{ task.created_at|date:"M j, Y" }}</span>
+                </li>
+                <li class="detail-meta-item">
+                    <span class="detail-meta-label">Last Updated:</span>
+                    <span class="detail-meta-value">{{ task.updated_at|date:"M j, Y" }}</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

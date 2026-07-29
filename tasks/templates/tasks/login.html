@@ -1,0 +1,53 @@
+{% extends 'tasks/base.html' %}
+{% load static %}
+
+{% block title %}Login - CollabFlow{% endblock %}
+{% block page_title %}Sign In{% endblock %}
+
+{% block content %}
+<div class="form-container form-auth">
+    <div class="glass-card">
+        <h2 class="form-title">Welcome Back</h2>
+        <p class="form-subtitle">Enter your credentials to access your dashboard</p>
+        
+        <form method="post" action="{% url 'login' %}">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+                <div class="form-group">
+                    <ul class="error-list">
+                        {% for error in form.non_field_errors %}
+                            <li><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <span class="help-text">{{ field.help_text }}</span>
+                    {% endif %}
+                    {% if field.errors %}
+                        <ul class="error-list">
+                            {% for error in field.errors %}
+                                <li><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                <i class="fa-solid fa-right-to-bracket"></i> Login
+            </button>
+        </form>
+        
+        <div class="form-footer-link">
+            <span>Don't have an account? <a href="{% url 'register' %}">Register here</a></span>
+        </div>
+    </div>
+</div>
+{% endblock %}

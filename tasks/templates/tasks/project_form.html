@@ -1,0 +1,83 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}{{ title }} - CollabFlow{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+    {% if project %}
+        <a href="{% url 'project_detail' pk=project.pk %}" style="font-size: 0.9rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-arrow-left"></i> Cancel and Return
+        </a>
+    {% else %}
+        <a href="{% url 'project_list' %}" style="font-size: 0.9rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-arrow-left"></i> Cancel and Return
+        </a>
+    {% endif %}
+</div>
+
+<div class="form-container">
+    <div class="glass-card">
+        <h2 class="form-title" style="text-align: left; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+            {{ title }}
+        </h2>
+        
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+                <div class="form-group">
+                    <ul class="error-list">
+                        {% for error in form.non_field_errors %}
+                            <li><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    
+                    {% if field.name == 'members' %}
+                        <!-- Special custom styling for project members select checkboxes -->
+                        <div class="checkbox-select-list">
+                            {% for checkbox in field %}
+                                <label class="checkbox-select-item">
+                                    {{ checkbox.tag }}
+                                    <span>{{ checkbox.choice_label }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        {{ field }}
+                    {% endif %}
+                    
+                    {% if field.help_text %}
+                        <span class="help-text">{{ field.help_text }}</span>
+                    {% endif %}
+                    
+                    {% if field.errors %}
+                        <ul class="error-list">
+                            {% for error in field.errors %}
+                                <li><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            
+            <div class="form-actions">
+                {% if project %}
+                    <a href="{% url 'project_detail' pk=project.pk %}" class="btn btn-secondary">Cancel</a>
+                {% else %}
+                    <a href="{% url 'project_list' %}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Save Project
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

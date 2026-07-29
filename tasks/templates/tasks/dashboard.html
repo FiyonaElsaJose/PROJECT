@@ -1,0 +1,366 @@
+{% extends 'tasks/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - CollabFlow{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<!-- Metrics Cards Grid -->
+<div class="stats-grid">
+    <!-- Projects -->
+    <div class="glass-card stat-card">
+        <div class="stat-info">
+            <span class="stat-label">{% if user.is_admin %}Total Projects{% else %}My Projects{% endif %}</span>
+            <span class="stat-value">{{ total_projects }}</span>
+        </div>
+        <div class="stat-icon">
+            <i class="fa-solid fa-folder"></i>
+        </div>
+    </div>
+
+    <!-- To Do -->
+    <div class="glass-card stat-card" style="border-bottom: 3px solid {% if todo_count > 0 %}var(--status-todo){% else %}var(--border-color){% endif %}; {% if todo_count == 0 %}opacity: 0.55;{% endif %}">
+        <div class="stat-info">
+            <span class="stat-label">{% if user.is_admin or user.is_manager %}To Do{% else %}My To Do{% endif %}</span>
+            <span class="stat-value">{{ todo_count }}</span>
+        </div>
+        <div class="stat-icon" style="color: {% if todo_count > 0 %}var(--status-todo){% else %}var(--text-muted){% endif %};">
+            <i class="fa-solid fa-list-check"></i>
+        </div>
+    </div>
+
+    <!-- In Progress -->
+    <div class="glass-card stat-card" style="border-bottom: 3px solid {% if progress_count > 0 %}var(--status-progress){% else %}var(--border-color){% endif %}; {% if progress_count == 0 %}opacity: 0.55;{% endif %}">
+        <div class="stat-info">
+            <span class="stat-label">{% if user.is_admin or user.is_manager %}In Progress{% else %}My In Progress{% endif %}</span>
+            <span class="stat-value">{{ progress_count }}</span>
+        </div>
+        <div class="stat-icon" style="color: {% if progress_count > 0 %}var(--status-progress){% else %}var(--text-muted){% endif %};">
+            <i class="fa-solid fa-arrows-spin {% if progress_count > 0 %}fa-spin{% endif %}"></i>
+        </div>
+    </div>
+
+    <!-- Under Review -->
+    <div class="glass-card stat-card" style="border-bottom: 3px solid {% if review_count > 0 %}var(--status-review){% else %}var(--border-color){% endif %}; {% if review_count == 0 %}opacity: 0.55;{% endif %}">
+        <div class="stat-info">
+            <span class="stat-label">{% if user.is_admin or user.is_manager %}In Review{% else %}My In Review{% endif %}</span>
+            <span class="stat-value">{{ review_count }}</span>
+        </div>
+        <div class="stat-icon" style="color: {% if review_count > 0 %}var(--status-review){% else %}var(--text-muted){% endif %};">
+            <i class="fa-solid fa-eye"></i>
+        </div>
+    </div>
+
+    <!-- Completed Projects -->
+    <div class="glass-card stat-card" style="border-bottom: 3px solid {% if completed_projects > 0 %}var(--status-done){% else %}var(--border-color){% endif %}; {% if completed_projects == 0 %}opacity: 0.55;{% endif %}">
+        <div class="stat-info">
+            <span class="stat-label">{% if user.is_admin or user.is_manager %}Completed{% else %}My Completed{% endif %}</span>
+            <span class="stat-value">{{ completed_projects }}</span>
+        </div>
+        <div class="stat-icon" style="color: {% if completed_projects > 0 %}var(--status-done){% else %}var(--text-muted){% endif %};">
+            <i class="fa-solid fa-circle-check"></i>
+        </div>
+    </div>
+</div>
+
+{% if user.is_manager or user.is_admin %}
+<!-- Projects Administration / Management Panel -->
+<div class="glass-card" style="margin-bottom: 24px;">
+    <div class="dashboard-section-title" style="margin-bottom: 16px;">
+        <span><i class="fa-solid fa-folder-open" style="margin-right: 8px; color: var(--accent-primary);"></i> Project Management</span>
+        <a href="{% url 'project_create' %}" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-folder-plus"></i> Add Project
+        </a>
+    </div>
+    
+    {% if projects %}
+        <div class="responsive-table-wrapper">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Project Name</th>
+                        <th>Status</th>
+                        <th>Assigned Members</th>
+                        <th>Progress</th>
+                        <th>Due Date</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for project in projects %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'project_detail' pk=project.pk %}" style="font-weight: 600; color: var(--text-main);">
+                                    {{ project.title }}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge badge-{{ project.status|lower|slugify }}">{{ project.get_status_display }}</span>
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                                    {% if project.members.all %}
+                                        {% for member in project.members.all %}
+                                            <span class="badge badge-member" style="font-size: 0.75rem; padding: 2px 6px;">{{ member.username }}</span>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span style="font-style: italic; color: var(--text-muted); font-size: 0.8rem;">No members assigned</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td style="min-width: 120px;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <div class="progress-bar-bg" style="flex-grow: 1; height: 6px;">
+                                        <div class="progress-bar-fill" style="width: {{ project.progress_percentage }}%; height: 6px; background: var(--accent-gradient);"></div>
+                                    </div>
+                                    <span style="font-size: 0.8rem; font-weight: 600; min-width: 30px;">{{ project.progress_percentage }}%</span>
+                                </div>
+                            </td>
+                            <td style="font-size: 0.85rem; font-weight: 500;">
+                                {% if project.due_date %}{{ project.due_date|date:"M j, Y" }}{% else %}-{% endif %}
+                            </td>
+                            <td style="text-align: right;">
+                                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                                    <a href="{% url 'project_update' pk=project.pk %}" class="btn btn-secondary btn-sm" style="padding: 6px 12px; font-size: 0.8rem;" title="Assign members / Edit project">
+                                        <i class="fa-solid fa-user-plus"></i> Assign/Edit
+                                    </a>
+                                    <a href="{% url 'project_delete' pk=project.pk %}" class="btn btn-secondary btn-sm" style="padding: 6px 12px; font-size: 0.8rem; background-color: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #ef4444;" title="Delete Project">
+                                        <i class="fa-solid fa-trash"></i> Remove
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 30px; color: var(--text-muted);">
+            <i class="fa-solid fa-folder-open" style="font-size: 2.5rem; margin-bottom: 12px; opacity: 0.5;"></i>
+            <p>No projects found. Click "Add Project" to get started.</p>
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if not user.is_manager and not user.is_admin %}
+<!-- Member's Assigned Projects Panel -->
+<div class="glass-card" style="margin-bottom: 24px;">
+    <div class="dashboard-section-title" style="margin-bottom: 16px;">
+        <span><i class="fa-solid fa-folder-open" style="margin-right: 8px; color: var(--accent-primary);"></i> My Assigned Projects</span>
+    </div>
+    
+    {% if projects %}
+        <div class="responsive-table-wrapper">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Project Name</th>
+                        <th>Status</th>
+                        <th>Progress</th>
+                        <th>Due Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for project in projects %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'project_detail' pk=project.pk %}" style="font-weight: 600; color: var(--text-main);">
+                                    {{ project.title }}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge badge-{{ project.status|lower|slugify }}">{{ project.get_status_display }}</span>
+                            </td>
+                            <td style="min-width: 120px;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <div class="progress-bar-bg" style="flex-grow: 1; height: 6px;">
+                                        <div class="progress-bar-fill" style="width: {{ project.progress_percentage }}%; height: 6px; background: var(--accent-gradient);"></div>
+                                    </div>
+                                    <span style="font-size: 0.8rem; font-weight: 600; min-width: 30px;">{{ project.progress_percentage }}%</span>
+                                </div>
+                            </td>
+                            <td style="font-size: 0.85rem; font-weight: 500;">
+                                {% if project.due_date %}{{ project.due_date|date:"M j, Y" }}{% else %}-{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 30px; color: var(--text-muted);">
+            <i class="fa-solid fa-folder-open" style="font-size: 2.5rem; margin-bottom: 12px; opacity: 0.5;"></i>
+            <p>You are not assigned to any projects currently.</p>
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Main Dashboard Split Content Grid -->
+<div class="dashboard-grid">
+    <!-- Active Tasks Column -->
+    <div class="glass-card">
+        <div class="dashboard-section-title">
+            <span><i class="fa-solid fa-tasks" style="margin-right: 8px; color: var(--accent-primary);"></i> Active Tasks</span>
+            {% if user.is_manager %}
+                <a href="{% url 'project_list' %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-plus"></i> Add Task</a>
+            {% endif %}
+        </div>
+        
+        {% if recent_tasks %}
+            <div class="responsive-table-wrapper">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Task Name</th>
+                            <th>Project</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Due Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in recent_tasks %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'task_detail' pk=task.pk %}" style="font-weight: 600; color: var(--text-main);">
+                                        {{ task.title }}
+                                    </a>
+                                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+                                        Assigned to: {% if task.assigned_to %}{{ task.assigned_to.username }}{% else %}<span style="font-style:italic;">Unassigned</span>{% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <a href="{% url 'project_detail' pk=task.project.pk %}" style="color: var(--text-muted); font-size: 0.85rem;">
+                                        {{ task.project.title }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge badge-{{ task.priority|lower }}">{{ task.get_priority_display }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge badge-{{ task.status|lower|slugify }}">{{ task.get_status_display }}</span>
+                                </td>
+                                <td style="font-size: 0.85rem; font-weight: 500;">
+                                    {% if task.due_date %}{{ task.due_date|date:"M j, Y" }}{% else %}-{% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+                <i class="fa-solid fa-clipboard-list" style="font-size: 3rem; margin-bottom: 16px; opacity: 0.5;"></i>
+                <p>No active tasks found.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Sidebar Column: Priority Distribution & Comments -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        <!-- Priorities Breakdowns -->
+        <div class="glass-card">
+            <h3 class="dashboard-section-title">
+                <span><i class="fa-solid fa-triangle-exclamation" style="margin-right: 8px; color: var(--priority-high);"></i> Priority Load</span>
+            </h3>
+            
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                <!-- High Priority -->
+                <div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 0.85rem;">
+                        <span style="font-weight: 600; color: {% if high_count > 0 %}var(--priority-high){% else %}var(--text-muted){% endif %};">High Priority</span>
+                        <span style="color: {% if high_count > 0 %}var(--text-main){% else %}var(--text-muted){% endif %};">{{ high_count }} tasks</span>
+                    </div>
+                    {% if high_count > 0 %}
+                    <div class="progress-container">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: {% widthratio high_count total_tasks 100 %}%; background: var(--priority-high);"></div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="progress-container" style="opacity: 0.3;">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Medium Priority -->
+                <div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 0.85rem;">
+                        <span style="font-weight: 600; color: {% if medium_count > 0 %}var(--priority-medium){% else %}var(--text-muted){% endif %};">Medium Priority</span>
+                        <span style="color: {% if medium_count > 0 %}var(--text-main){% else %}var(--text-muted){% endif %};">{{ medium_count }} tasks</span>
+                    </div>
+                    {% if medium_count > 0 %}
+                    <div class="progress-container">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: {% widthratio medium_count total_tasks 100 %}%; background: var(--priority-medium);"></div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="progress-container" style="opacity: 0.3;">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Low Priority -->
+                <div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 0.85rem;">
+                        <span style="font-weight: 600; color: {% if low_count > 0 %}var(--priority-low){% else %}var(--text-muted){% endif %};">Low Priority</span>
+                        <span style="color: {% if low_count > 0 %}var(--text-main){% else %}var(--text-muted){% endif %};">{{ low_count }} tasks</span>
+                    </div>
+                    {% if low_count > 0 %}
+                    <div class="progress-container">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: {% widthratio low_count total_tasks 100 %}%; background: var(--priority-low);"></div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="progress-container" style="opacity: 0.3;">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Comments Feed -->
+        <div class="glass-card">
+            <h3 class="dashboard-section-title">
+                <span><i class="fa-solid fa-comments" style="margin-right: 8px; color: var(--accent-primary);"></i> Comments</span>
+            </h3>
+            
+            {% if recent_comments %}
+                <div style="display: flex; flex-direction: column; gap: 14px;">
+                    {% for comment in recent_comments %}
+                        <div style="border-bottom: 1px dashed var(--border-color); padding-bottom: 10px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 4px; font-size: 0.75rem;">
+                                <span style="font-weight:600; color: var(--accent-primary);">{{ comment.author.username }}</span>
+                                <span style="color: var(--text-muted);">{{ comment.created_at|date:"H:i A" }}</span>
+                            </div>
+                            <p style="font-size: 0.8rem; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;">
+                                "{{ comment.content }}"
+                            </p>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">
+                                on <a href="{% url 'task_detail' pk=comment.task.pk %}" style="text-decoration:underline;">{{ comment.task.title }}</a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="text-align: center; padding: 20px 0; color: var(--text-muted); font-size: 0.85rem;">
+                    <p>No recent comments.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

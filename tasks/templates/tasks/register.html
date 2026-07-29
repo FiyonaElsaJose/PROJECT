@@ -1,0 +1,70 @@
+{% extends 'tasks/base.html' %}
+{% load static %}
+
+{% block title %}Register - CollabFlow{% endblock %}
+{% block page_title %}Create Account{% endblock %}
+
+{% block content %}
+<div class="form-container form-auth" style="max-width: 500px;">
+    <div class="glass-card">
+        <h2 class="form-title">Join CollabFlow</h2>
+        <p class="form-subtitle">Create an account to start managing projects and tasks</p>
+        
+        <form method="post" action="{% url 'register' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+                <div class="form-group">
+                    <ul class="error-list">
+                        {% for error in form.non_field_errors %}
+                            <li><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            
+            {% for field in form %}
+                {% if field.name == 'manager_passcode' %}
+                    <div class="form-group" id="passcode-group" style="display: none;">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <span class="help-text">{{ field.help_text }}</span>
+                        {% endif %}
+                        {% if field.errors %}
+                            <ul class="error-list">
+                                {% for error in field.errors %}
+                                    <li><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <span class="help-text">{{ field.help_text }}</span>
+                        {% endif %}
+                        {% if field.errors %}
+                            <ul class="error-list">
+                                {% for error in field.errors %}
+                                    <li><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                <i class="fa-solid fa-user-plus"></i> Sign Up
+            </button>
+        </form>
+        
+        <div class="form-footer-link">
+            <span>Already have an account? <a href="{% url 'login' %}">Login here</a></span>
+        </div>
+    </div>
+</div>
+{% endblock %}
